@@ -1,6 +1,7 @@
 import { TypedUseSelectorHook, useDispatch, useSelector } from "react-redux";
 import { configureStore, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { GroceryItem } from "./types";
+import { seedData } from "./data";
 
 // ================ SLICE
 
@@ -9,7 +10,7 @@ type GrocerySliceType = {
 };
 
 const initialState: GrocerySliceType = {
-  items: [],
+  items: seedData,
 };
 
 const grocerySlice = createSlice({
@@ -43,6 +44,11 @@ export const store = configureStore({
   reducer: {
     grocery: grocerySlice.reducer,
   },
+  middleware: (getDefault) =>
+    getDefault({
+      serializableCheck: false,
+      immutableCheck: false,
+    }),
 });
 
 type RootState = ReturnType<typeof store.getState>;

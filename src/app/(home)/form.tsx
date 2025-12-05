@@ -1,17 +1,16 @@
-import { View, Text, PushNotificationIOS } from "react-native";
+import { View, Text } from "react-native";
 import React, { useCallback, useState } from "react";
-import { add, update, useAppDispatch } from "@/core/store";
-import { useFetch } from "@/core/useFetch";
+import { add, update, useAppDispatch, useAppSelector } from "@/core/store";
 import { GroceryItem } from "@/core/types";
-import { ActivityIndicator, Button, TextInput } from "react-native-paper";
+import { Button, TextInput } from "react-native-paper";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 const FormPage = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
-
-  const { isLoading, GET, POST, PUT } = useFetch();
   const dispatch = useAppDispatch();
   const router = useRouter();
+
+  const { items } = useAppSelector((state) => state.grocery);
 
   const [formData, setFormData] = useState<GroceryItem>({
     id: "",
@@ -22,12 +21,12 @@ const FormPage = () => {
     created_at: new Date().toString(),
   });
 
+  // Nếu có id => load dữ liệu từ Redux (không fetch API)
   useFocusEffect(
     useCallback(() => {
       if (id) {
-        GET<GroceryItem>(`/grocery-items/${id}`).then((res) =>
-          setFormData(res)
-        );
+        const found = items.find((x) => x.id === id);
+        if (found) setFormData(found);
       }
     }, [id])
   );
@@ -38,22 +37,19 @@ const FormPage = () => {
       return;
     }
 
-    if (id)
-      PUT(`/grocery-items/${formData.id}`, formData).then(() =>
-        dispatch(update(formData))
+    if (id) {
+      dispatch(update(formData));
+    } else {
+      dispatch(
+        add({
+          ...formData,
+          id: Date.now().toString(),
+        })
       );
-    else POST("/grocery-items", formData).then(() => dispatch(add(formData)));
+    }
 
     router.back();
   };
-
-  if (isLoading) {
-    return (
-      <View className="flex flex-1 justify-center items-center">
-        <ActivityIndicator animating size={"large"} />
-      </View>
-    );
-  }
 
   return (
     <View className="flex flex-1 justify-center items-center">
@@ -64,11 +60,13 @@ const FormPage = () => {
           value={formData.name}
           onChangeText={(v) => setFormData({ ...formData, name: v })}
         />
+
         <TextInput
           label={"Category"}
           value={formData.category}
           onChangeText={(v) => setFormData({ ...formData, category: v })}
         />
+
         <TextInput
           label={"Quantity"}
           value={formData.quantity.toString()}
@@ -80,6 +78,7 @@ const FormPage = () => {
             })
           }
         />
+
         <Button mode="contained" onPress={handleSubmit}>
           Save
         </Button>
